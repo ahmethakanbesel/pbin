@@ -92,6 +92,7 @@ func main() {
 
 	// Fixed routes that do not conflict with the GET / catch-all.
 	mux.HandleFunc("GET /health", handler.Health)
+	mux.HandleFunc("GET /api/qr", handler.QR)
 	mux.Handle("POST /api/upload", middleware.BasicAuth(cfg.Auth, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("type") == "bucket" {
 			bucketHandler.Upload(w, r)

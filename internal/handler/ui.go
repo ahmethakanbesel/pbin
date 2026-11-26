@@ -18,8 +18,9 @@ const (
 	picoCSS = "https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.classless.min.css"
 
 	// uiCSP is the Content-Security-Policy used on all three UI form pages.
-	// connect-src 'self' is required so the inline JS fetch calls to /api/* work.
-	uiCSP = "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net; form-action 'self'; connect-src 'self'"
+	// connect-src 'self' is required so the inline JS fetch calls to /api/* work;
+	// img-src 'self' lets the result card load its QR code from /api/qr.
+	uiCSP = "default-src 'none'; img-src 'self'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net; form-action 'self'; connect-src 'self'"
 
 	expiryOpts = `<option value="10m">10 minutes</option>
       <option value="1h">1 hour</option>
@@ -109,6 +110,9 @@ button[type=submit]{margin-top:.5rem}
 @media(prefers-color-scheme:dark){.url-row code{background:rgba(255,255,255,.08)}}
 .url-row button[data-copy]{font-size:.75rem;padding:.3rem .65rem;border-radius:var(--pbin-radius-sm);border:1px solid var(--pbin-success-border);background:transparent;color:var(--pbin-success-text);cursor:pointer;white-space:nowrap;font-weight:500;transition:background .15s}
 .url-row button[data-copy]:hover{background:rgba(0,0,0,.05)}
+.qr-row{display:flex;align-items:center;gap:.75rem;margin-top:.5rem}
+.qr-row img{width:132px;height:132px;padding:4px;background:#fff;border:1px solid var(--pbin-success-border);border-radius:var(--pbin-radius-md);image-rendering:pixelated}
+.qr-row span{font-size:.8rem;color:var(--pbin-success-text)}
 .result-card .result-meta{font-size:.8rem;color:var(--pbin-success-text);margin-top:.5rem}
 .error-banner{margin-top:1rem;padding:.75rem 1rem;background:var(--pbin-error-bg);border:1px solid var(--pbin-error-border);border-radius:var(--pbin-radius-lg);color:var(--pbin-error-text);display:flex;align-items:center;justify-content:space-between}
 .error-banner .error-dismiss{background:none;border:none;color:var(--pbin-error-text);cursor:pointer;font-size:1.2rem;padding:0 .25rem;line-height:1;opacity:.7}
@@ -200,6 +204,7 @@ func (h *UIHandler) Home(w http.ResponseWriter, r *http.Request) {
   <div class="url-group">
     <div class="url-label">Share URL</div>
     <div class="url-row"><code id="share-url"></code><button data-copy="">Copy</button></div>
+    <div class="qr-row"><img id="share-qr" alt="QR code for the share URL" width="132" height="132"><span>Scan to open on another device</span></div>
   </div>
   <div id="embed-codes" style="display:none">
     <div class="url-group"><div class="url-label">HTML</div><div class="url-row"><code id="embed-html"></code><button data-copy="">Copy</button></div></div>
@@ -311,6 +316,7 @@ func (h *UIHandler) Home(w http.ResponseWriter, r *http.Request) {
     var deleteEl = document.getElementById('delete-url');
     shareEl.textContent = data.url;
     shareEl.nextElementSibling.setAttribute('data-copy', data.url);
+    document.getElementById('share-qr').src = '/api/qr?text=' + encodeURIComponent(data.url);
     deleteEl.textContent = data.delete_url;
     deleteEl.nextElementSibling.setAttribute('data-copy', data.delete_url);
     document.getElementById('expiry-info').textContent = data.expires_at ? 'Expires: ' + data.expires_at : 'Never expires';
@@ -447,6 +453,7 @@ func (h *UIHandler) Paste(w http.ResponseWriter, r *http.Request) {
   <div class="url-group">
     <div class="url-label">Share URL</div>
     <div class="url-row"><code id="share-url"></code><button data-copy="">Copy</button></div>
+    <div class="qr-row"><img id="share-qr" alt="QR code for the share URL" width="132" height="132"><span>Scan to open on another device</span></div>
   </div>
   <div class="url-group">
     <div class="url-label">Delete URL</div>
@@ -502,6 +509,7 @@ func (h *UIHandler) Paste(w http.ResponseWriter, r *http.Request) {
     var deleteEl = document.getElementById('delete-url');
     shareEl.textContent = data.url;
     shareEl.nextElementSibling.setAttribute('data-copy', data.url);
+    document.getElementById('share-qr').src = '/api/qr?text=' + encodeURIComponent(data.url);
     deleteEl.textContent = data.delete_url;
     deleteEl.nextElementSibling.setAttribute('data-copy', data.delete_url);
     document.getElementById('expiry-info').textContent = data.expires_at ? 'Expires: ' + data.expires_at : 'Never expires';
